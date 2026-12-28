@@ -1,4 +1,5 @@
 from pathlib import Path
+
 import joblib
 import numpy as np
 import pandas as pd
@@ -7,19 +8,132 @@ import streamlit as st
 
 BASE_DIR = Path(__file__).parent
 MODEL_PATH = BASE_DIR / "models" / "model.pkl"
-MODEL_FALLBACK_PATHS = (
-    BASE_DIR / "house_price_prediction_model.joblib",
-)
+MODEL_FALLBACK_PATHS = (BASE_DIR / "house_price_prediction_model.joblib",)
+PROFILE_PATH = BASE_DIR / "okezie-profile.jpg"
 EXPECTED_FEATURES = ["Area", "Bedrooms", "Age"]
 
 st.set_page_config(
-    page_title="Property Value Estimator",
+    page_title="Okezie | Property Value Estimator",
     page_icon="🏠",
     layout="wide",
 )
 
+st.markdown(
+    """
+    <style>
+    :root,
+    .stApp {
+        --text-color: #e8eef8 !important;
+        --background-color: #0b1220 !important;
+        --secondary-background-color: #101a2b !important;
+        --primary-color: #42d6b3 !important;
+        background: #0b1220;
+        color: #e8eef8;
+    }
+    [data-testid="stHeader"],
+    [data-testid="stToolbar"] {
+        background: #0b1220 !important;
+    }
+    [data-testid="stSidebar"] {
+        background: #101a2b;
+        border-right: 1px solid #26354b;
+    }
+    [data-testid="stSidebar"] * {
+        color: #e8eef8 !important;
+    }
+    [data-testid="stSidebar"] code {
+        color: #061712 !important;
+    }
+    .block-container {
+        max-width: 1180px;
+        padding-top: 2rem;
+        padding-bottom: 3rem;
+    }
+    [data-testid="stImage"] img {
+        border-radius: 50%;
+        border: 3px solid #42d6b3;
+        object-fit: cover;
+    }
+    .eyebrow {
+        color: #42d6b3;
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        margin-bottom: 0.5rem;
+    }
+    .hero-copy {
+        color: #aab8ca;
+        font-size: 1.05rem;
+        margin-top: -0.5rem;
+    }
+    .result-card {
+        background: linear-gradient(120deg, #123a3b, #142a3a);
+        border: 1px solid #28756e;
+        border-radius: 16px;
+        padding: 1.25rem 1.5rem;
+        margin: 1rem 0;
+    }
+    .result-label {
+        color: #9bdccf;
+        font-size: 0.88rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+    }
+    .result-value {
+        color: #f2fffc;
+        font-size: 2.2rem;
+        font-weight: 750;
+        line-height: 1.25;
+    }
+    div[data-testid="stMetric"] {
+        background: #111d2e;
+        border: 1px solid #26354b;
+        border-radius: 12px;
+        padding: 1rem;
+    }
+    [data-testid="stMetricLabel"],
+    [data-testid="stMetricValue"],
+    [data-testid="stMetricDelta"] {
+        color: #e8eef8 !important;
+    }
+    [data-testid="stWidgetLabel"] p,
+    [data-testid="stWidgetLabel"] label,
+    button[role="tab"] {
+        color: #bdcadd !important;
+    }
+    button[role="tab"][aria-selected="true"] {
+        color: #42d6b3 !important;
+    }
+    [data-testid="stBaseButton-primaryFormSubmit"] {
+        background-color: #23b99a !important;
+        color: #061712 !important;
+    }
+    [data-testid="stForm"] {
+        background: #111d2e;
+        border: 1px solid #26354b;
+        border-radius: 14px;
+        padding: 1.25rem;
+    }
+    div.stButton > button[kind="primary"],
+    div[data-testid="stFormSubmitButton"] button {
+        background: #23b99a;
+        border: 0;
+        color: #061712;
+        font-weight: 700;
+    }
+    div.stButton > button[kind="primary"]:hover,
+    div[data-testid="stFormSubmitButton"] button[kind="primary"]:hover {
+        background: #42d6b3;
+        color: #061712;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
-@st.cache_resource(show_spinner="Loading model artifact...")
+
+@st.cache_resource(show_spinner="Loading valuation model...")
 def load_model(path: Path):
     model_path = next(
         (candidate for candidate in (path, *MODEL_FALLBACK_PATHS) if candidate.exists()),
@@ -46,25 +160,59 @@ def prepare_batch_df(df: pd.DataFrame, features: list[str]) -> pd.DataFrame:
     missing = [col for col in features if col not in df.columns]
     if missing:
         raise ValueError(f"Uploaded CSV is missing required columns: {missing}")
-    X = df[features].apply(pd.to_numeric, errors="coerce")
-    if X.isna().any().any():
+    values = df[features].apply(pd.to_numeric, errors="coerce")
+    if values.isna().any().any():
         raise ValueError(
             "Batch input contains non-numeric or missing values in required feature columns."
         )
-    return X
+    if not np.isfinite(values.to_numpy(dtype=float)).all():
+        raise ValueError("Batch input contains infinite values in required feature columns.")
+    return values
 
 
-st.title("Property Value Estimator")
-st.caption("Production inference UI for a scikit-learn LinearRegression model")
+def feature_default(feature: str) -> tuple[float | int, float | int]:
+    name = feature.lower()
+    if "bedroom" in name:
+        return 3, 1
+    if "age" in name:
+        return 10.0, 1.0
+    if "area" in name:
+        return 1800.0, 50.0
+    return 0.0, 1.0
+
 
 try:
     model = load_model(MODEL_PATH)
 except Exception as exc:
+    st.title("Property Value Estimator")
     st.error(f"Failed to load model: {exc}")
     st.stop()
 
 features = validate_features(model)
 trained_version = getattr(model, "_sklearn_version", "unknown")
+
+with st.sidebar:
+    if PROFILE_PATH.exists():
+        st.image(str(PROFILE_PATH), width=112)
+    st.subheader("Okezie")
+    st.caption("Property intelligence")
+    st.divider()
+    st.markdown("**Valuation model**")
+    st.write(f"Estimator: `{type(model).__name__}`")
+    st.write(f"Inputs: `{len(features)}` property details")
+    st.write(f"scikit-learn: `{sklearn.__version__}`")
+    st.caption("Estimates are model outputs, not certified appraisals.")
+
+st.markdown(
+    '<div class="eyebrow">Okezie · Property intelligence</div>',
+    unsafe_allow_html=True,
+)
+st.title("Property Value Estimator")
+st.markdown(
+    '<p class="hero-copy">A clearer way to explore a property estimate. Enter the property details '
+    "or upload a spreadsheet to score multiple properties.</p>",
+    unsafe_allow_html=True,
+)
 
 if trained_version != "unknown" and sklearn.__version__ != trained_version:
     st.warning(
@@ -72,68 +220,138 @@ if trained_version != "unknown" and sklearn.__version__ != trained_version:
         f"training version ({trained_version}). Verify predictions before production use."
     )
 
-with st.sidebar:
-    st.header("Model Metadata")
-    st.write(f"**Estimator:** `{type(model).__name__}`")
-    st.write(f"**Features:** `{', '.join(features)}`")
-    st.write(f"**Saved sklearn version:** `{trained_version}`")
-    st.write(f"**Runtime sklearn version:** `{sklearn.__version__}`")
+overview = st.columns(3)
+overview[0].metric("Model", type(model).__name__)
+overview[1].metric("Property inputs", len(features))
+overview[2].metric("Scoring mode", "Interactive")
 
-tab_single, tab_batch, tab_inspect = st.tabs(
-    ["Single Prediction", "Batch CSV Scoring", "Model Inspector"]
+estimate_tab, batch_tab, model_tab = st.tabs(
+    ["Estimate a property", "Score a CSV", "Model details"]
 )
 
-with tab_single:
-    st.subheader("Single Property Input")
-    col1, col2, col3 = st.columns(3)
-    with col1:
-        area = st.number_input("Area", min_value=0.0, value=1800.0, step=50.0)
-    with col2:
-        bedrooms = st.number_input("Bedrooms", min_value=0, value=3, step=1)
-    with col3:
-        age = st.number_input("Age", min_value=0.0, value=10.0, step=1.0)
-
-    if st.button("Predict", type="primary"):
-        input_df = pd.DataFrame(
-            [[area, bedrooms, age]],
-            columns=features,
+with estimate_tab:
+    st.subheader("Property details")
+    st.caption("Enter values using the same measurement units as the model's training data.")
+    with st.form("property_estimate_form"):
+        columns = st.columns(min(3, max(1, len(features))))
+        input_values = {}
+        for index, feature in enumerate(features):
+            default, step = feature_default(feature)
+            with columns[index % len(columns)]:
+                input_values[feature] = st.number_input(
+                    feature,
+                    min_value=0 if isinstance(default, int) else 0.0,
+                    value=default,
+                    step=step,
+                    key=f"property_{feature}",
+                    help=f"Use the {feature} units expected by the model.",
+                )
+        submitted = st.form_submit_button(
+            "Estimate property value",
+            type="primary",
+            use_container_width=True,
         )
-        prediction = float(model.predict(input_df)[0])
-        st.metric(label="Predicted Output", value=f"{prediction:,.4f}")
 
-with tab_batch:
-    st.subheader("Batch Scoring via CSV")
-    st.write(f"Required columns: `{', '.join(features)}`")
-    uploaded = st.file_uploader("Upload CSV", type=["csv"])
+    if submitted:
+        try:
+            input_df = pd.DataFrame([input_values], columns=features)
+            prediction = float(model.predict(input_df)[0])
+            if not np.isfinite(prediction):
+                raise ValueError("The model returned a non-finite estimate.")
+            st.session_state["latest_estimate"] = prediction
+            history = st.session_state.setdefault("estimate_history", [])
+            history.insert(0, {"Property inputs": input_values.copy(), "Estimate": prediction})
+            del history[10:]
+        except (TypeError, ValueError) as exc:
+            st.error(f"Could not estimate this property: {exc}")
 
+    if "latest_estimate" in st.session_state:
+        prediction = st.session_state["latest_estimate"]
+        st.markdown(
+            f'<div class="result-card"><div class="result-label">Estimated value · model output</div>'
+            f'<div class="result-value">{prediction:,.2f}</div></div>',
+            unsafe_allow_html=True,
+        )
+        st.caption(
+            "The output unit and accuracy depend on the data used to train this model. "
+            "Use this estimate as an informational starting point."
+        )
+
+    history = st.session_state.get("estimate_history", [])
+    if history:
+        with st.expander("Recent estimates", expanded=False):
+            st.dataframe(
+                pd.DataFrame(
+                    [
+                        {
+                            "Estimate": f"{item['Estimate']:,.2f}",
+                            **item["Property inputs"],
+                        }
+                        for item in history
+                    ]
+                ),
+                use_container_width=True,
+                hide_index=True,
+            )
+            if st.button("Clear estimate history"):
+                del st.session_state["estimate_history"]
+                st.session_state.pop("latest_estimate", None)
+                st.rerun()
+
+with batch_tab:
+    st.subheader("Score multiple properties")
+    st.write(f"Your CSV must include: **{', '.join(features)}**")
+    template = pd.DataFrame(
+        [{feature: feature_default(feature)[0] for feature in features}]
+    ).to_csv(index=False).encode("utf-8")
+    st.download_button(
+        "Download CSV template",
+        data=template,
+        file_name="property-input-template.csv",
+        mime="text/csv",
+    )
+    uploaded = st.file_uploader("Upload property data", type=["csv"])
     if uploaded is not None:
         try:
             raw_df = pd.read_csv(uploaded)
-            X_batch = prepare_batch_df(raw_df, features)
-            preds = model.predict(X_batch)
-
+            batch_features = prepare_batch_df(raw_df, features)
+            predictions = np.asarray(model.predict(batch_features)).reshape(-1)
+            if len(predictions) != len(raw_df) or not np.isfinite(predictions).all():
+                raise ValueError("The model returned invalid results for this CSV.")
             result_df = raw_df.copy()
-            result_df["prediction"] = preds
-
-            st.dataframe(result_df, use_container_width=True)
+            result_df["Estimated value"] = predictions
+            st.success(f"Scored {len(result_df):,} properties.")
+            st.dataframe(result_df, use_container_width=True, hide_index=True)
             st.download_button(
-                label="Download Predictions CSV",
+                "Download estimates",
                 data=result_df.to_csv(index=False).encode("utf-8"),
-                file_name="predictions.csv",
+                file_name="property-estimates.csv",
                 mime="text/csv",
+                type="primary",
             )
-        except Exception as exc:
-            st.error(f"Batch scoring failed: {exc}")
+        except (ValueError, pd.errors.ParserError, UnicodeDecodeError) as exc:
+            st.error(f"CSV scoring failed: {exc}")
 
-with tab_inspect:
-    st.subheader("Learned Parameters")
+with model_tab:
+    st.subheader("About this model")
+    st.write(
+        "This app uses a trained scikit-learn model to estimate property values from "
+        "the inputs listed below. Estimates are informational and should not replace "
+        "a professional valuation."
+    )
+    st.write(f"**Estimator:** `{type(model).__name__}`")
+    st.write(f"**Features:** {', '.join(features)}")
+    st.write(f"**Training scikit-learn version:** `{trained_version}`")
     if hasattr(model, "intercept_"):
-        st.write(f"**Intercept:** `{np.asarray(model.intercept_).item():.6f}`")
+        st.metric("Model intercept", f"{np.asarray(model.intercept_).item():,.4f}")
     if hasattr(model, "coef_"):
-        coef_df = pd.DataFrame(
-            {
-                "feature": features,
-                "coefficient": np.asarray(model.coef_).ravel(),
-            }
-        )
-        st.dataframe(coef_df, use_container_width=True, hide_index=True)
+        coefficients = np.asarray(model.coef_).ravel()
+        if len(coefficients) == len(features):
+            st.markdown("**Feature coefficients**")
+            st.dataframe(
+                pd.DataFrame(
+                    {"Property input": features, "Coefficient": coefficients}
+                ),
+                use_container_width=True,
+                hide_index=True,
+            )
