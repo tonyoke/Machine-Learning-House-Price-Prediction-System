@@ -23,26 +23,29 @@ st.markdown(
     <style>
     :root,
     .stApp {
-        --text-color: #e8eef8 !important;
-        --background-color: #0b1220 !important;
-        --secondary-background-color: #101a2b !important;
-        --primary-color: #42d6b3 !important;
-        background: #0b1220;
-        color: #e8eef8;
+        --text-color: #17283e !important;
+        --background-color: #f3f6fa !important;
+        --secondary-background-color: #eaf0f6 !important;
+        --primary-color: #168b78 !important;
+        background:
+            radial-gradient(ellipse at 75% 0%, rgba(210, 230, 235, 0.45), transparent 38%),
+            linear-gradient(145deg, #f8fafc 0%, #eef3f8 100%);
+        color: #17283e;
     }
     [data-testid="stHeader"],
     [data-testid="stToolbar"] {
-        background: #0b1220 !important;
+        background: rgba(243, 246, 250, 0.92) !important;
     }
     [data-testid="stSidebar"] {
-        background: #101a2b;
-        border-right: 1px solid #26354b;
+        background: #10233f;
+        border-right: 1px solid #1e385b;
     }
     [data-testid="stSidebar"] * {
-        color: #e8eef8 !important;
+        color: #edf4fb !important;
     }
     [data-testid="stSidebar"] code {
-        color: #061712 !important;
+        color: #b7e5d9 !important;
+        background: rgba(255, 255, 255, 0.1);
     }
     .block-container {
         max-width: 1180px;
@@ -51,11 +54,11 @@ st.markdown(
     }
     [data-testid="stImage"] img {
         border-radius: 50%;
-        border: 3px solid #42d6b3;
+        border: 3px solid #59c4a8;
         object-fit: cover;
     }
     .eyebrow {
-        color: #42d6b3;
+        color: #168b78;
         font-size: 0.78rem;
         font-weight: 700;
         letter-spacing: 0.14em;
@@ -63,19 +66,20 @@ st.markdown(
         margin-bottom: 0.5rem;
     }
     .hero-copy {
-        color: #aab8ca;
+        color: #5e7086;
         font-size: 1.05rem;
         margin-top: -0.5rem;
     }
     .result-card {
-        background: linear-gradient(120deg, #123a3b, #142a3a);
-        border: 1px solid #28756e;
+        background: linear-gradient(120deg, #123c49, #173b50);
+        border: 1px solid #286979;
         border-radius: 16px;
         padding: 1.25rem 1.5rem;
         margin: 1rem 0;
+        box-shadow: 0 12px 30px rgba(27, 57, 78, 0.12);
     }
     .result-label {
-        color: #9bdccf;
+        color: #a7e4d7;
         font-size: 0.88rem;
         text-transform: uppercase;
         letter-spacing: 0.08em;
@@ -87,45 +91,60 @@ st.markdown(
         line-height: 1.25;
     }
     div[data-testid="stMetric"] {
-        background: #111d2e;
-        border: 1px solid #26354b;
+        background: rgba(255, 255, 255, 0.88);
+        border: 1px solid #dce5ee;
         border-radius: 12px;
         padding: 1rem;
+        box-shadow: 0 5px 16px rgba(23, 40, 62, 0.04);
     }
     [data-testid="stMetricLabel"],
     [data-testid="stMetricValue"],
     [data-testid="stMetricDelta"] {
-        color: #e8eef8 !important;
+        color: #17283e !important;
     }
     [data-testid="stWidgetLabel"] p,
     [data-testid="stWidgetLabel"] label,
-    button[role="tab"] {
-        color: #bdcadd !important;
+    [data-testid="stTab"] {
+        color: #53677e !important;
     }
-    button[role="tab"][aria-selected="true"] {
-        color: #42d6b3 !important;
+    [data-testid="stTab"] * {
+        color: inherit !important;
+    }
+    [data-testid="stTab"][aria-selected="true"] {
+        color: #147d6d !important;
+    }
+    [data-testid="stTab"] .react-aria-SelectionIndicator {
+        background-color: #168b78 !important;
     }
     [data-testid="stBaseButton-primaryFormSubmit"] {
-        background-color: #23b99a !important;
-        color: #061712 !important;
+        background-color: #168b78 !important;
+        color: #ffffff !important;
     }
     [data-testid="stForm"] {
-        background: #111d2e;
-        border: 1px solid #26354b;
+        background: rgba(255, 255, 255, 0.94);
+        border: 1px solid #dce5ee;
         border-radius: 14px;
         padding: 1.25rem;
+        box-shadow: 0 8px 24px rgba(23, 40, 62, 0.05);
     }
     div.stButton > button[kind="primary"],
     div[data-testid="stFormSubmitButton"] button {
-        background: #23b99a;
+        background: #168b78;
         border: 0;
-        color: #061712;
+        color: #ffffff;
         font-weight: 700;
     }
     div.stButton > button[kind="primary"]:hover,
     div[data-testid="stFormSubmitButton"] button[kind="primary"]:hover {
-        background: #42d6b3;
-        color: #061712;
+        background: #116f61;
+        color: #ffffff;
+    }
+    [data-testid="stTextInput"] input,
+    [data-testid="stNumberInput"] input,
+    [data-testid="stSelectbox"] [role="combobox"] {
+        background: #ffffff;
+        color: #17283e;
+        border-color: #cbd7e3;
     }
     </style>
     """,
