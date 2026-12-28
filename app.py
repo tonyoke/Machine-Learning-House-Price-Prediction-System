@@ -5,7 +5,11 @@ import pandas as pd
 import sklearn
 import streamlit as st
 
-MODEL_PATH = Path(__file__).parent / "models" / "model.pkl"
+BASE_DIR = Path(__file__).parent
+MODEL_PATH = BASE_DIR / "models" / "model.pkl"
+MODEL_FALLBACK_PATHS = (
+    BASE_DIR / "house_price_prediction_model.joblib",
+)
 EXPECTED_FEATURES = ["Area", "Bedrooms", "Age"]
 
 st.set_page_config(
@@ -17,12 +21,16 @@ st.set_page_config(
 
 @st.cache_resource(show_spinner="Loading model artifact...")
 def load_model(path: Path):
-    if not path.exists():
+    model_path = next(
+        (candidate for candidate in (path, *MODEL_FALLBACK_PATHS) if candidate.exists()),
+        None,
+    )
+    if model_path is None:
         raise FileNotFoundError(
             f"Model artifact not found at '{path}'. "
             "Ensure 'models/model.pkl' is committed to the repository."
         )
-    model = joblib.load(path)
+    model = joblib.load(model_path)
     if not hasattr(model, "predict"):
         raise TypeError("Loaded artifact does not implement a .predict() method.")
     return model
